@@ -23,6 +23,8 @@
     ]
   },
   "scripts": {
+    "vsc": "vsc",
+    "verify": "vsc",
     "changeset:add": "changeset add",
     "postinstall": "preconstruct dev && yarn patch-react-reconciler",
     "patch-react-reconciler": "vite build",
@@ -45,6 +47,7 @@
     "format:fix": "prettier --write ."
   },
   "devDependencies": {
+    "verifyscript": "0.0.24",
     "@babel/core": "7.17.8",
     "@babel/preset-env": "7.16.11",
     "@babel/preset-react": "7.16.7",

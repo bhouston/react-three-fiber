@@ -4,14 +4,10 @@ The JSDoc comments of some functions below `packages/*/src` contain contracts: `
 what a function needs, and `@ensures` states what it guarantees. VerifyScript proves them for all
 inputs.
 
-Install the dependencies without lifecycle scripts, build the parts that the packages import, then
-run the check:
+After installing dependencies, run:
 
 ```sh
-yarn install --ignore-scripts
-yarn preconstruct dev
-yarn patch-react-reconciler
-npx verifyscript@0.0.22 check -p verifyscript.tsconfig.json
+yarn verify
 ```
 
 Expected result: `32 verified, 0 diagnostics`.
