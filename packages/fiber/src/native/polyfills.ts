@@ -3,6 +3,7 @@ import { Image, NativeModules, Platform } from 'react-native'
 import { Asset } from 'expo-asset'
 import { fromByteArray } from 'base64-js'
 import { Buffer } from 'buffer'
+import { getDataUriExtension, getUuidDigit } from '../core/calculations'
 
 // Conditionally import expo-file-system/legacy to support Expo 54
 const getFileSystem = () => {
@@ -16,11 +17,7 @@ const fs = getFileSystem()
 
 // http://stackoverflow.com/questions/105034
 function uuidv4() {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0,
-      v = c == 'x' ? r : (r & 0x3) | 0x8
-    return v.toString(16)
-  })
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => getUuidDigit(c, Math.random()).toString(16))
 }
 
 async function getAsset(input: string | number): Promise<string> {
@@ -53,9 +50,8 @@ async function getAsset(input: string | number): Promise<string> {
     // Create safe URI for JSI serialization
     if (input.startsWith('data:')) {
       const [header, data] = input.split(';base64,')
-      const [, type] = header.split('/')
 
-      const uri = fs.cacheDirectory + uuidv4() + `.${type}`
+      const uri = fs.cacheDirectory + uuidv4() + getDataUriExtension(header)
       await fs.writeAsStringAsync(uri, data, { encoding: fs.EncodingType.Base64 })
 
       return uri

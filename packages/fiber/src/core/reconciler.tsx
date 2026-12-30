@@ -31,6 +31,7 @@ import {
 } from './utils'
 import type { RootStore } from './store'
 import { swapInteractivity, removeInteractivity, type EventHandlers } from './events'
+import { getEventKind, getMovedIndex, haveArgsChanged } from './calculations'
 import { hasConstructor, resolveConstructor, toPascalCase, type ConstructorRepresentation } from './extend'
 
 export { extend } from './extend'
@@ -230,7 +231,7 @@ function handleContainerEffects(parent: Instance, child: Instance, beforeChild?:
       const existingIndex = parent.object.children.indexOf(child.object)
       if (existingIndex !== -1) {
         parent.object.children.splice(existingIndex, 1)
-        const adjustedIndex = existingIndex < childIndex ? childIndex - 1 : childIndex
+        const adjustedIndex = getMovedIndex(existingIndex, childIndex)
         parent.object.children.splice(adjustedIndex, 0, child.object)
       } else {
         child.object.parent = parent.object
@@ -489,75 +490,10 @@ let currentUpdatePriority: number = NoEventPriority
 // Mirrors react-dom's getEventPriority for parity with events outside of React
 // https://github.com/facebook/react/blob/main/packages/react-dom-bindings/src/events/ReactDOMEventListener.js
 function getEventPriority(type: string): number {
-  switch (type) {
-    case 'beforetoggle':
-    case 'cancel':
-    case 'click':
-    case 'close':
-    case 'contextmenu':
-    case 'copy':
-    case 'cut':
-    case 'auxclick':
-    case 'dblclick':
-    case 'dragend':
-    case 'dragstart':
-    case 'drop':
-    case 'focusin':
-    case 'focusout':
-    case 'input':
-    case 'invalid':
-    case 'keydown':
-    case 'keypress':
-    case 'keyup':
-    case 'mousedown':
-    case 'mouseup':
-    case 'paste':
-    case 'pause':
-    case 'play':
-    case 'pointercancel':
-    case 'pointerdown':
-    case 'pointerup':
-    case 'ratechange':
-    case 'reset':
-    case 'resize':
-    case 'seeked':
-    case 'submit':
-    case 'touchcancel':
-    case 'touchend':
-    case 'touchstart':
-    case 'volumechange':
-    case 'change':
-    case 'selectionchange':
-    case 'compositionstart':
-    case 'compositionend':
-    case 'compositionupdate':
-    case 'beforeinput':
-    case 'blur':
-    case 'fullscreenchange':
-    case 'focus':
-    case 'hashchange':
-    case 'popstate':
-    case 'select':
-    case 'selectstart':
+  switch (getEventKind(type)) {
+    case 'discrete':
       return DiscreteEventPriority
-    case 'drag':
-    case 'dragenter':
-    case 'dragexit':
-    case 'dragleave':
-    case 'dragover':
-    case 'mousemove':
-    case 'mouseout':
-    case 'mouseover':
-    case 'pointermove':
-    case 'pointerout':
-    case 'pointerover':
-    case 'scroll':
-    case 'touchmove':
-    case 'wheel':
-    case 'mouseenter':
-    case 'mouseleave':
-    case 'pointerenter':
-    case 'pointerleave':
+    case 'continuous':
       return ContinuousEventPriority
     case 'message': {
       switch (getCurrentPriorityLevel()) {
@@ -657,7 +593,7 @@ export const reconciler = /* @__PURE__ */ createReconciler<
     // Reconstruct instance if args were added or removed
     else if (newProps.args?.length !== oldProps.args?.length) reconstruct = true
     // Reconstruct instance if args were changed
-    else if (newProps.args?.some((value, index) => value !== oldProps.args?.[index])) reconstruct = true
+    else if (newProps.args && oldProps.args && haveArgsChanged(newProps.args, oldProps.args)) reconstruct = true
 
     // Reconstruct when args or <primitive object={...} have changes.
     // Instances are swapped at the end of the mutation phase (resetAfterCommit)

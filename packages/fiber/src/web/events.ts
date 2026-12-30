@@ -1,5 +1,6 @@
 import { RootState, RootStore } from '../core/store'
 import { EventManager, Events, createEvents, DomEvent } from '../core/events'
+import { getPointerX, getPointerY } from '../core/calculations'
 
 const DOM_EVENTS = {
   onClick: ['click', false],
@@ -24,7 +25,7 @@ export function createPointerEvents(store: RootStore): EventManager<HTMLElement>
     compute(event: DomEvent, state: RootState, previous?: RootState) {
       // https://github.com/pmndrs/react-three-fiber/pull/782
       // Events trigger outside of canvas when moved, use offsetX/Y by default and allow overrides
-      state.pointer.set((event.offsetX / state.size.width) * 2 - 1, -(event.offsetY / state.size.height) * 2 + 1)
+      state.pointer.set(getPointerX(event.offsetX, state.size.width), getPointerY(event.offsetY, state.size.height))
       state.raycaster.setFromCamera(state.pointer, state.camera)
     },
 

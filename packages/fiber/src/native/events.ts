@@ -1,5 +1,6 @@
 import { RootState, RootStore } from '../core/store'
 import { createEvents, DomEvent, EventManager, Events } from '../core/events'
+import { getPointerX, getPointerY, isTap } from '../core/calculations'
 import { type GestureResponderEvent, PanResponder } from 'react-native'
 
 /** Default R3F event manager for react-native */
@@ -30,7 +31,7 @@ export function createTouchEvents(store: RootStore): EventManager<HTMLElement> {
     onPanResponderMove: (e) => handleTouch(e, 'onPointerMove'),
     onPanResponderEnd: (e, state) => {
       handleTouch(e, 'onPointerUp')
-      if (Math.hypot(state.dx, state.dy) < 20) handleTouch(e, 'onClick')
+      if (isTap(state.dx, state.dy)) handleTouch(e, 'onClick')
     },
     onPanResponderRelease: (e) => handleTouch(e, 'onPointerLeave'),
     onPanResponderTerminate: (e) => handleTouch(e, 'onLostPointerCapture'),
@@ -43,7 +44,7 @@ export function createTouchEvents(store: RootStore): EventManager<HTMLElement> {
     compute(event: DomEvent, state: RootState, previous?: RootState) {
       // https://github.com/pmndrs/react-three-fiber/pull/782
       // Events trigger outside of canvas when moved, use offsetX/Y by default and allow overrides
-      state.pointer.set((event.offsetX / state.size.width) * 2 - 1, -(event.offsetY / state.size.height) * 2 + 1)
+      state.pointer.set(getPointerX(event.offsetX, state.size.width), getPointerY(event.offsetY, state.size.height))
       state.raycaster.setFromCamera(state.pointer, state.camera)
     },
 

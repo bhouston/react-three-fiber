@@ -15,6 +15,7 @@ import {
 import { ReconcilerRoot, extend, createRoot, RenderProps, RootState } from '../core'
 import { createPointerEvents } from './events'
 import { DomEvent } from '../core/events'
+import { getPointerX, getPointerY } from '../core/calculations'
 
 export interface CanvasProps
   extends Omit<RenderProps<HTMLCanvasElement>, 'size'>,
@@ -136,7 +137,7 @@ function CanvasImpl({
                 compute: (event, state) => {
                   const x = event[(eventPrefix + 'X') as keyof DomEvent] as number
                   const y = event[(eventPrefix + 'Y') as keyof DomEvent] as number
-                  state.pointer.set((x / state.size.width) * 2 - 1, -(y / state.size.height) * 2 + 1)
+                  state.pointer.set(getPointerX(x, state.size.width), getPointerY(y, state.size.height))
                   state.raycaster.setFromCamera(state.pointer, state.camera)
                 },
               })

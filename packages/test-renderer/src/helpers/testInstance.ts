@@ -1,7 +1,7 @@
 import type { ReactThreeTestInstance } from '../createTestInstance'
 import type { Obj } from '../types/internal'
 
-export const expectOne = <TItem>(items: TItem[], msg: string) => {
+export const expectOne = <TItem>(items: TItem[], msg: string): TItem => {
   if (items.length === 1) {
     return items[0]
   }

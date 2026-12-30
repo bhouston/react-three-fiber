@@ -3,6 +3,7 @@ import type * as React from 'react'
 import { Instance } from './reconciler'
 import type { EventHandlers } from './events'
 import type { Dpr, Renderer, RootStore, Size } from './store'
+import { clampDpr, getPixelFrustum, isColorMap, isEventProp, isIndexKey, isPiercedProp } from './calculations'
 
 export type { Act, Bridge, SetBlock, UnblockProps } from './utils/react'
 export {
@@ -55,7 +56,7 @@ export function calculateDpr(dpr: Dpr): number {
   // Err on the side of progress by assuming 2x dpr if we can't detect it
   // This will happen in workers where window is defined but dpr isn't.
   const target = typeof window !== 'undefined' ? window.devicePixelRatio ?? 2 : 1
-  return Array.isArray(dpr) ? Math.min(Math.max(dpr[0], target), dpr[1]) : dpr
+  return Array.isArray(dpr) ? clampDpr(dpr[0], dpr[1], target) : dpr
 }
 
 /**
@@ -258,7 +259,7 @@ const INDEX_REGEX = /-\d+$/
 export function attach(parent: Instance, child: Instance): void {
   if (is.str(child.props.attach)) {
     // If attaching into an array (foo-0), create one
-    if (INDEX_REGEX.test(child.props.attach)) {
+    if (isIndexKey(child.props.attach)) {
       const index = child.props.attach.replace(INDEX_REGEX, '')
       const { root, key } = resolve(parent.object, index)
       if (!Array.isArray(root[key])) root[key] = []
@@ -330,7 +331,7 @@ export function diffProps<T = any>(instance: Instance<T>, newProps: Instance<T>[
 
     // Reset pierced props
     for (const other in newProps) {
-      if (other.startsWith(`${prop}-`)) changedProps[other] = newProps[other]
+      if (isPiercedProp(other, prop)) changedProps[other] = newProps[other]
     }
   }
 
@@ -358,12 +359,6 @@ export function diffProps<T = any>(instance: Instance<T>, newProps: Instance<T>[
   return changedProps
 }
 
-// https://github.com/mrdoob/three.js/pull/27042
-// https://github.com/mrdoob/three.js/pull/22748
-const colorMaps = ['map', 'emissiveMap', 'sheenColorMap', 'specularColorMap', 'envMap']
-
-const EVENT_REGEX = /^on(Pointer|Click|DoubleClick|ContextMenu|Wheel)/
-
 type ClassConstructor = { new (): void }
 
 // This function applies a set of changes to the instance
@@ -379,7 +374,7 @@ export function applyProps<T = any>(object: Instance<T>['object'], props: Instan
     if (RESERVED_PROPS.includes(prop)) continue
 
     // Deal with pointer events, including removing them if undefined
-    if (instance && EVENT_REGEX.test(prop)) {
+    if (instance && isEventProp(prop)) {
       if (typeof value === 'function') instance.handlers[prop as keyof EventHandlers] = value as any
       else delete instance.handlers[prop as keyof EventHandlers]
       instance.eventCount = Object.keys(instance.handlers).length
@@ -468,7 +463,7 @@ export function applyProps<T = any>(object: Instance<T>['object'], props: Instan
       if (
         rootState &&
         !rootState.linear &&
-        colorMaps.includes(key) &&
+        isColorMap(key) &&
         (root[key] as unknown as THREE.Texture | undefined)?.isTexture &&
         // sRGB textures must be RGBA8 since r137 https://github.com/mrdoob/three.js/pull/23129
         root[key].format === THREE.RGBAFormat &&
@@ -524,10 +519,11 @@ export function updateCamera(camera: Camera, size: Size): void {
   if (camera.manual) return
 
   if (isOrthographicCamera(camera)) {
-    camera.left = size.width / -2
-    camera.right = size.width / 2
-    camera.top = size.height / 2
-    camera.bottom = size.height / -2
+    const { left, right, top, bottom } = getPixelFrustum(size.width, size.height)
+    camera.left = left
+    camera.right = right
+    camera.top = top
+    camera.bottom = bottom
   } else {
     camera.aspect = size.width / size.height
   }

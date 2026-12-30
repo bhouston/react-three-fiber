@@ -4,6 +4,7 @@ import { type StoreApi } from 'zustand'
 import { createWithEqualityFn, type UseBoundStoreWithEqualityFn } from 'zustand/traditional'
 import type { DomEvent, EventManager, PointerCaptureTarget, ThreeEvent } from './events'
 import { calculateDpr, type Camera, isOrthographicCamera, updateCamera } from './utils'
+import { comparePriorities, getInitialDpr, needsResize } from './calculations'
 
 export interface Intersection extends THREE.Intersection {
   eventObject: THREE.Object3D
@@ -247,7 +248,13 @@ export const createStore = (
       setDpr: (dpr: Dpr) =>
         set((state) => {
           const resolved = calculateDpr(dpr)
-          return { viewport: { ...state.viewport, dpr: resolved, initialDpr: state.viewport.initialDpr || resolved } }
+          return {
+            viewport: {
+              ...state.viewport,
+              dpr: resolved,
+              initialDpr: getInitialDpr(state.viewport.initialDpr, resolved),
+            },
+          }
         }),
       setFrameloop: (frameloop: Frameloop = 'always') => {
         const clock = get().clock
@@ -287,7 +294,7 @@ export const createStore = (
           internal.subscribers.push({ ref, priority, store })
           // Register subscriber and sort layers from lowest to highest, meaning,
           // highest priority renders last (on top of the other frames)
-          internal.subscribers = internal.subscribers.sort((a, b) => a.priority - b.priority)
+          internal.subscribers = internal.subscribers.sort((a, b) => comparePriorities(a.priority, b.priority))
           return () => {
             const internal = get().internal
             if (internal?.subscribers) {
@@ -313,7 +320,7 @@ export const createStore = (
     const { camera, size, viewport, gl, set } = rootStore.getState()
 
     // Resize camera and renderer on changes to size and pixelratio
-    if (size.width !== oldSize.width || size.height !== oldSize.height || viewport.dpr !== oldDpr) {
+    if (needsResize(size, oldSize, viewport.dpr, oldDpr)) {
       oldSize = size
       oldDpr = viewport.dpr
       // Update camera & renderer

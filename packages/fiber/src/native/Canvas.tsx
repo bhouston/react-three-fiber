@@ -25,6 +25,7 @@ import {
 import { extend, createRoot, unmountComponentAtNode, RenderProps, ReconcilerRoot } from '../core'
 import { createPointerEvents } from '../web/events'
 import { RootState, Size } from '../core/store'
+import { isTap } from '../core/calculations'
 
 // TODO: React 19 needs support from react-native
 const _View = View as any
@@ -179,7 +180,7 @@ function CanvasImpl({
       onPanResponderMove: (e) => handleTouch(e, 'pointermove'),
       onPanResponderEnd: (e, state) => {
         handleTouch(e, 'pointerup')
-        if (Math.hypot(state.dx, state.dy) < 20) handleTouch(e, 'click')
+        if (isTap(state.dx, state.dy)) handleTouch(e, 'click')
       },
       onPanResponderRelease: (e) => handleTouch(e, 'pointerleave'),
       onPanResponderTerminate: (e) => handleTouch(e, 'lostpointercapture'),

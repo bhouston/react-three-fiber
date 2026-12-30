@@ -7,6 +7,8 @@ import { extend, _roots as mockRoots, createRoot, reconciler, Instance } from '@
 import { toTree } from './helpers/tree'
 import { toGraph } from './helpers/graph'
 
+import { getFrameDelta } from './helpers/frames'
+
 import { createCanvas } from './createTestCanvas'
 import { createEventFirer } from './fireEvent'
 
@@ -81,7 +83,8 @@ const create = async (element: React.ReactNode, options?: Partial<CreateOptions>
         for (let i = 0; i < frames; i++) {
           if (Array.isArray(delta)) {
             promises.push(
-              new Promise(() => subscriber.ref.current(state, (delta as number[])[i] || (delta as number[])[-1])),
+              // The callback gets undefined for a frame without a delta
+              new Promise(() => subscriber.ref.current(state, getFrameDelta(delta, i) as number)),
             )
           } else {
             promises.push(new Promise(() => subscriber.ref.current(state, delta as number)))

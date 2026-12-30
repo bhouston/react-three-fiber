@@ -1,5 +1,6 @@
 import { _roots } from './root'
 import type { RootState } from './store'
+import { countDownFrames, getNextFrames, shouldRender } from './calculations'
 
 export type GlobalRenderCallback = (timestamp: number) => void
 interface SubItem {
@@ -76,7 +77,7 @@ function update(timestamp: number, state: RootState, frame?: XRFrame) {
   if (!state.internal.priority && state.gl.render) state.gl.render(state.scene, state.camera)
 
   // Decrease frame count
-  state.internal.frames = Math.max(0, state.internal.frames - 1)
+  state.internal.frames = countDownFrames(state.internal.frames)
   return state.frameloop === 'always' ? 1 : state.internal.frames
 }
 
@@ -99,11 +100,7 @@ export function loop(timestamp: number): void {
     const state = root.store.getState()
 
     // If the frameloop is invalidated, do not run another frame
-    if (
-      state.internal.active &&
-      (state.frameloop === 'always' || state.internal.frames > 0) &&
-      !state.gl.xr?.isPresenting
-    ) {
+    if (shouldRender(state.internal.active, state.frameloop, state.internal.frames) && !state.gl.xr?.isPresenting) {
       repeat += update(timestamp, state)
     }
   }
@@ -131,19 +128,9 @@ export function invalidate(state?: RootState, frames = 1): void {
   if (!state) return _roots.forEach((root) => invalidate(root.store.getState(), frames))
   if (state.gl.xr?.isPresenting || !state.internal.active || state.frameloop === 'never') return
 
-  if (frames > 1) {
-    // legacy support for people using frames parameters
-    // Increase frames, do not go higher than 60
-    state.internal.frames = Math.min(60, state.internal.frames + frames)
-  } else {
-    if (useFrameInProgress) {
-      //called from within a useFrame, it means the user wants an additional frame
-      state.internal.frames = 2
-    } else {
-      //the user needs a new frame, no need to increment further than 1
-      state.internal.frames = 1
-    }
-  }
+  // legacy support for people using frames parameters
+  // Increase frames, do not go higher than 60
+  state.internal.frames = getNextFrames(state.internal.frames, frames, useFrameInProgress)
 
   // If the render-loop isn't active, start it
   if (!running) {

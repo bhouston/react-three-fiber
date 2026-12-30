@@ -6,6 +6,7 @@ import { type AppliedConfiguration, type RenderProps, applyRootConfiguration, fo
 import { createRenderer, isRenderer, releaseRenderer } from './renderer'
 import { advance, invalidate } from './loop'
 import { deferred, fulfilled, isPromiseLike, rejected, type TrackedPromise } from './utils/promise'
+import { canTransition } from './calculations'
 import { reconciler } from './reconciler'
 import { context, createStore, type Renderer, type RootState, type RootStore } from './store'
 import { dispose, noop } from './utils'
@@ -44,17 +45,16 @@ type RootEvent = { type: 'use' } | { type: 'unmount'; token: symbol } | { type: 
  */
 function transitionRoot(root: Root, event: RootEvent): boolean {
   const state = root.state
+  const isLatest = event.type === 'dispose' && state.status === 'closing' && state.token === event.token
+  if (!canTransition(state.status, event.type, isLatest)) return false
   switch (event.type) {
     case 'use':
-      if (state.status === 'disposed') return false
       root.state = { status: 'open' }
       return true
     case 'unmount':
-      if (state.status === 'disposed') return false
       root.state = { status: 'closing', token: event.token }
       return true
     case 'dispose':
-      if (state.status !== 'closing' || state.token !== event.token) return false
       root.state = { status: 'disposed' }
       return true
   }

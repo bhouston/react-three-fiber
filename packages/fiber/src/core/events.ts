@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { type Properties, getRootState } from './utils'
 import type { Instance } from './reconciler'
 import type { RootState, RootStore } from './store'
+import { compareHits, formatHitId, getPixelDistance, isClickEvent as isClick, isMissedClick } from './calculations'
 
 export interface Intersection extends THREE.Intersection {
   /** The event source (the object which registered the handler) */
@@ -97,7 +98,7 @@ export interface PointerCaptureTarget {
 }
 
 function makeId(event: Intersection) {
-  return (event.eventObject || event.object).uuid + '/' + event.index + event.instanceId
+  return formatHitId((event.eventObject || event.object).uuid, String(event.index), String(event.instanceId))
 }
 
 /**
@@ -186,7 +187,7 @@ export function createEvents(store: RootStore) {
     const { internal } = store.getState()
     const dx = event.offsetX - internal.initialClick[0]
     const dy = event.offsetY - internal.initialClick[1]
-    return Math.round(Math.sqrt(dx * dx + dy * dy))
+    return getPixelDistance(dx, dy)
   }
 
   /** Returns true if an instance has a valid pointer-event registered, this excludes scroll, clicks etc */
@@ -243,7 +244,7 @@ export function createEvents(store: RootStore) {
         const aState = getRootState(a.object)
         const bState = getRootState(b.object)
         if (!aState || !bState) return a.distance - b.distance
-        return bState.events.priority - aState.events.priority || a.distance - b.distance
+        return compareHits(aState.events.priority, bState.events.priority, a.distance, b.distance)
       })
       // Filter out duplicates
       .filter((item) => {
@@ -462,7 +463,7 @@ export function createEvents(store: RootStore) {
 
       // Get fresh intersects
       const isPointerMove = name === 'onPointerMove'
-      const isClickEvent = name === 'onClick' || name === 'onContextMenu' || name === 'onDoubleClick'
+      const isClickEvent = isClick(name)
       const filter = isPointerMove ? filterPointerEvents : undefined
 
       const hits = intersect(event, filter)
@@ -476,11 +477,9 @@ export function createEvents(store: RootStore) {
 
       // If a click yields no results, pass it back to the user as a miss
       // Missed events have to come first in order to establish user-land side-effect clean up
-      if (isClickEvent && !hits.length) {
-        if (delta <= 2) {
-          pointerMissed(event, internal.interaction)
-          if (onPointerMissed) onPointerMissed(event)
-        }
+      if (isMissedClick(isClickEvent, hits.length, delta)) {
+        pointerMissed(event, internal.interaction)
+        if (onPointerMissed) onPointerMissed(event)
       }
       // Take care of unhover
       if (isPointerMove) cancelPointer(hits)
