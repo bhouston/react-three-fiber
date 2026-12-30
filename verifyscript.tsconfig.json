@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "emitDeclarationOnly": false,
+    "noEmit": true,
+    "types": ["node", "offscreencanvas", "webxr"]
+  },
+  "include": ["packages/*/src", "verifyscript.d.ts"],
+  "exclude": ["**/__tests__"]
+}

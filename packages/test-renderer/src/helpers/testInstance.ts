@@ -1,6 +1,7 @@
 import type { ReactThreeTestInstance } from '../createTestInstance'
 import type { Obj } from '../types/internal'
 
+/** @ensures single: items.length === 1 && Object.is(result, items[0]) */
 export const expectOne = <TItem>(items: TItem[], msg: string): TItem => {
   if (items.length === 1) {
     return items[0]

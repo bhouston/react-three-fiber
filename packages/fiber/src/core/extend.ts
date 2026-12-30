@@ -11,6 +11,11 @@ export interface Catalogue {
 const catalogue: Catalogue = {}
 let i = 0
 
+/**
+ * @requires type.length > 0
+ * @ensures first: result.startsWith(type.charAt(0).toUpperCase())
+ * @ensures rest: result.endsWith(type.slice(1))
+ */
 export const toPascalCase = (type: string): string => `${type[0].toUpperCase()}${type.slice(1)}`
 
 export function hasConstructor(name: string): boolean {
